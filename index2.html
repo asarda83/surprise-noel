@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111b4b">
+<meta name="description" content="Une surprise de Noël à découvrir en grattant.">
+<title>Ta surprise de Noël 🎄</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#090d2b;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+body{min-height:100svh;display:flex;justify-content:center;align-items:center;padding:16px;background:radial-gradient(ellipse at 50% 0%,#263b9a 0,#111b4b 52%,#080b22 100%)}
+main{width:min(100%,480px);text-align:center;display:none}body.started main{display:block}
+.eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#d9dfff;margin:0 0 8px}
+h1{font-family:Georgia,serif;font-size:clamp(25px,7vw,34px);font-weight:500;line-height:1.15;color:#fff;margin:0 0 9px}
+.hint{font-size:16px;line-height:1.4;min-height:26px;margin:0 auto 13px;color:#f2f3ff}
+.frame{position:relative;width:100%;aspect-ratio:9/16;max-height:70svh;margin:auto;border-radius:16px;overflow:hidden;background:#101943;box-shadow:0 18px 55px #0009;border:1px solid #ffffff30;touch-action:none}
+.frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#scratch{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.footer{font-size:12px;color:#d5dcff;margin:12px 0 0}
+button{display:block;margin:16px auto 0;padding:13px 25px;border:1px solid #e1dcff;border-radius:999px;background:linear-gradient(135deg,#405bd2,#202d83);color:#fff;font:600 15px system-ui,sans-serif;box-shadow:0 6px 22px #0005;cursor:pointer}
+button:active{transform:scale(.97)}button[hidden]{display:none}
+#under{transition:opacity 5s ease}#under.fade-out{opacity:0}
+#intro{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center;background:#111b4b}
+#intro h1{margin:0;color:#fff;font:500 clamp(30px,8vw,40px) Georgia,serif}
+#start-button{padding:15px 38px;font-size:17px}
+#intro[hidden]{display:none!important}
+.frame:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:16px;box-shadow:inset 0 0 0 1px #ffffff18}
+</style>
+</head>
+<body>
+<div id="intro"><h1>Une surprise t’attend… 🎁</h1><button id="start-button" type="button">Commencer</button></div>
+<main>
+<p class="eyebrow">Une petite surprise de Noël</p>
+<h1 id="title">Joyeux Noël !</h1>
+<p class="hint" id="hint">Gratte pour découvrir ton message ✨</p>
+<div class="frame" id="frame"><img id="under" alt="Surprise à découvrir" draggable="false"><canvas id="scratch" aria-label="Gratte cette image avec ton doigt"></canvas></div>
+<p class="footer" id="footer">Un peu de magie de Noël… ❤️</p>
+<button id="next-gift" type="button" hidden>Clique pour voir ton cadeau 🎁</button>
+<audio id="music" src="musique.mp3" preload="auto" playsinline></audio>
+</main>
+<script>
+const IMAGES={card:"images/noel2-carte.webp",message:"images/noel2-message.webp",gift:"images/noel2-cadeau.webp"};
+const frame=document.getElementById('frame'),under=document.getElementById('under'),canvas=document.getElementById('scratch'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+const hint=document.getElementById('hint'),title=document.getElementById('title'),footer=document.getElementById('footer');
+const music=document.getElementById('music');let stage=1,cleared=false,drawing=false,maskOriginal=null,musicStarted=false;
+const covers={1:IMAGES.card,2:IMAGES.message};
+function loadImage(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('Image introuvable : '+src));im.src=src;});}
+let cover;
+function contained(image,target){const w=target.width,h=target.height,s=Math.min(w/image.width,h/image.height),dw=image.width*s,dh=image.height*s,c=target.getContext('2d');c.clearRect(0,0,w,h);c.drawImage(image,(w-dw)/2,(h-dh)/2,dw,dh);}
+async function setup(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);cover=await loadImage(covers[stage]);const temp=document.createElement('canvas');temp.width=canvas.width;temp.height=canvas.height;contained(cover,temp);ctx.globalCompositeOperation='source-over';ctx.clearRect(0,0,r.width,r.height);ctx.drawImage(temp,0,0,r.width,r.height);maskOriginal=ctx.getImageData(0,0,canvas.width,canvas.height).data;ctx.globalCompositeOperation='destination-out';}
+function erase(e){const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;ctx.beginPath();ctx.arc(x,y,Math.max(23,canvas.clientWidth*.065),0,Math.PI*2);ctx.fill();}
+function percentageErased(){const now=ctx.getImageData(0,0,canvas.width,canvas.height).data;let original=0,erased=0;for(let i=3;i<now.length;i+=4){if(maskOriginal[i]>30){original++;if(now[i]<30)erased++;}}return erased/Math.max(1,original);}
+function finish(){if(cleared)return;cleared=true;ctx.clearRect(0,0,canvas.clientWidth,canvas.clientHeight);if(stage===1){title.textContent='Un message pour toi ❤️';hint.textContent='Ton message est dévoilé !';footer.textContent='';document.getElementById('next-gift').hidden=false;}}
+function nextStage(){document.getElementById('next-gift').hidden=true;under.classList.add('fade-out');title.textContent='Joyeux Noël !';hint.textContent='Surprise ! 🎁';footer.textContent='Avec toute notre affection — Salsa Conga ❤️';setTimeout(()=>{under.src=IMAGES.gift;under.classList.remove('fade-out');},5000);}
+async function startMusic(){if(musicStarted)return;music.loop=true;music.volume=.85;try{await music.play();musicStarted=true;}catch(e){console.warn('Lecture audio bloquée',e);}}
+document.getElementById('next-gift').addEventListener('click',nextStage);
+canvas.addEventListener('pointerdown',e=>{if(cleared)return;startMusic();drawing=true;canvas.setPointerCapture(e.pointerId);erase(e);});
+canvas.addEventListener('pointermove',e=>{if(drawing&&!cleared)erase(e);});
+canvas.addEventListener('pointerup',()=>{if(!drawing)return;drawing=false;if(percentageErased()>=.75)finish();});
+canvas.addEventListener('pointercancel',()=>drawing=false);
+window.addEventListener('resize',()=>{if(!cleared&&document.body.classList.contains('started'))setup();});
+under.src=IMAGES.message;
+document.getElementById('start-button').addEventListener('click',async()=>{document.body.classList.add('started');document.getElementById('intro').hidden=true;startMusic();try{await setup();}catch(e){hint.textContent='Une image est manquante. Vérifie les fichiers images du site.';console.error(e);}});
+</script>
+</body>
+</html>
