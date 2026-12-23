@@ -27,8 +27,8 @@ canvas.addEventListener('pointerdown',e=>{if(cleared)return;startMusic();drawing
 canvas.addEventListener('pointermove',e=>{if(drawing&&!cleared)erase(e);});
 canvas.addEventListener('pointerup',()=>{if(!drawing)return;drawing=false;if(percentageErased()>=.75)finish();});
 canvas.addEventListener('pointercancel',()=>drawing=false);
-// Lecture du morceau fourni, déclenchée par le premier grattage.
-function startMusic(){if(musicStarted)return;musicStarted=true;music.volume=0.85;music.play().catch(err=>console.warn('Lecture audio impossible',err));}
+// Lecture automatique dès l'ouverture, avec reprise au premier geste si le navigateur la bloque.
+async function startMusic(){if(musicStarted)return;music.loop=true;music.volume=0.85;try{await music.play();musicStarted=true;}catch(err){console.warn('Lecture automatique bloquée par le navigateur ; nouvel essai à la première interaction.',err);}}
 window.addEventListener('resize',()=>{if(!cleared)setup();});
-(async()=>{under.src=IMAGES.message;await setup();})();
+(async()=>{under.src=IMAGES.message;await setup();startMusic();})();
 </script></body></html>
