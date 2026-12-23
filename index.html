@@ -30,6 +30,6 @@ canvas.addEventListener('pointercancel',()=>drawing=false);
 // Lecture automatique dès l'ouverture, avec reprise au premier geste si le navigateur la bloque.
 async function startMusic(){if(musicStarted)return;music.loop=true;music.volume=0.85;try{await music.play();musicStarted=true;}catch(err){console.warn('Lecture automatique bloquée par le navigateur ; nouvel essai à la première interaction.',err);}}
 window.addEventListener('resize',()=>{if(!cleared)setup();});
-(async()=>{under.src=IMAGES.message;await setup();})();
-document.getElementById('start-button').addEventListener('click',()=>{document.body.classList.add('started');document.getElementById('intro').hidden=true;startMusic();});
+under.src=IMAGES.message;
+document.getElementById('start-button').addEventListener('click',async()=>{document.body.classList.add('started');document.getElementById('intro').hidden=true;startMusic();await setup();});
 </script></body></html>
